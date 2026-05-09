@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Ruleta Europea FINAL</title>
+
+<style>
+
+body{
+    background:#111;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+    overflow-x:hidden;
+}
+
+.contenedor{
+    position:relative;
+    width:650px;
+    height:650px;
+    margin:auto;
+}
+
+.ruleta{
+    position:absolute;
+    width:650px;
+    height:650px;
+    border-radius:50%;
+    border:10px solid white;
+    transition:transform 5s ease-out;
+}
+
+.flecha{
+    position:absolute;
+    top:-25px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:65px;
+    color:gold;
+    z-index:50;
+}
+
+.centro{
+    position:absolute;
+    width:100px;
+    height:100px;
+    background:gold;
+    border-radius:50%;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    z-index:20;
+    border:5px solid white;
+}
+
+.numeroWrap{
+    position:absolute;
+    top:50%;
+    left:50%;
+}
+
+.numero{
+    position:absolute;
+    width:28px;
+    height:28px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    font-size:14px;
+    font-weight:bold;
+    color:white;
+
+    transform:translate(-50%,-50%) rotate(90deg);
+
+    text-shadow:0 0 4px black;
+}
+
+.panel{
+    margin-top:20px;
+}
+
+select,input,button{
+    padding:10px;
+    font-size:16px;
+    margin:5px;
+    border-radius:8px;
+}
+
+button{
+    background:gold;
+    border:none;
+    cursor:pointer;
+}
+
+#caida{
+    margin-top:15px;
+    font-size:34px;
+    color:gold;
+}
+
+#apuestaInfo{
+    margin-top:15px;
+    font-size:24px;
+    color:#00ffcc;
+}
+
+#estadisticas{
+    margin-top:15px;
+    font-size:22px;
+    color:#ffcc66;
+}
+
+#resultado{
+    margin-top:20px;
+    font-size:30px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>RULETA EUROPEA</h1>
+
+<div class="contenedor">
+
+<div class="flecha">▼</div>
+
+<div class="ruleta" id="ruleta"></div>
+
+<div class="centro"></div>
+
+</div>
+
+<div class="panel">
+
+<select id="tipo" onchange="cambiarOpciones()">
+
+<option value="numero">Número</option>
+<option value="rojo">Rojo</option>
+<option value="negro">Negro</option>
+<option value="pares">Pares</option>
+<option value="impares">Impares</option>
+<option value="docena">Docena</option>
+
+</select>
+
+<div id="opciones"></div>
+
+<button id="btnGirar">GIRAR</button>
+
+<div id="caida"></div>
+
+<div id="apuestaInfo"></div>
+
+<div id="estadisticas"></div>
+
+<div id="resultado"></div>
+
+</div>
+
+<script>
+
+const ordenRuleta = [
+0,32,15,19,4,21,2,25,17,34,
+6,27,13,36,11,30,8,23,10,
+5,24,16,33,1,20,14,31,9,
+22,18,29,7,28,12,35,3,26
+];
+
+const rojos = new Set([
+1,3,5,7,9,12,14,16,18,
+19,21,23,25,27,30,32,34,36
+]);
+
+const ruleta = document.getElementById("ruleta");
+
+const step = 360 / 37;
+
+const OFFSET = -90;
+
+function crearRuleta(){
+
+    let partes = [];
+
+    for(let i=0;i<37;i++){
+
+        const num = ordenRuleta[i];
+
+        let color;
+
+        if(num === 0){
+            color = "green";
+        }
+
+        else if(rojos.has(num)){
+            color = "#d50000";
+        }
+
+        else{
+            color = "black";
+        }
+
+        const start = i * step;
+        const end = (i+1) * step;
+
+        partes.push(`${color} ${start}deg ${end}deg`);
+    }
+
+    ruleta.style.background =
+    `conic-gradient(${partes.join(",")})`;
+}
+
+crearRuleta();
+
+const radio = 285;
+
+for(let i=0;i<37;i++){
+
+    const num = ordenRuleta[i];
+
+    const angulo =
+    i * step + step/2 + OFFSET;
+
+    const wrap = document.createElement("div");
+
+    wrap.className = "numeroWrap";
+
+    wrap.style.transform =
+    `rotate(${angulo}deg) translate(${radio}px)`;
+
+    const el = document.createElement("div");
+
+    el.className = "numero";
+
+    el.innerText = num;
+
+    wrap.appendChild(el);
+
+    ruleta.appendChild(wrap);
+}
+
+function cambiarOpciones(){
+
+    const tipo =
+    document.getElementById("tipo").value;
+
+    const opciones =
+    document.getElementById("opciones");
+
+    if(tipo === "numero"){
+
+        opciones.innerHTML = `
+        <input
+        type="number"
+        id="eleccion"
+        min="0"
+        max="36"
+        placeholder="0-36">`;
+    }
+
+    else if(tipo === "docena"){
+
+        opciones.innerHTML = `
+        <select id="eleccion">
+
+        <option value="1">1-12</option>
+        <option value="2">13-24</option>
+        <option value="3">25-36</option>
+
+        </select>`;
+    }
+
+    else{
+        opciones.innerHTML = "";
+    }
+}
+
+cambiarOpciones();
+
+let girando = false;
+
+async function girarRuleta(){
+
+    if(girando) return;
+
+    girando = true;
+
+    try{
+
+        ruleta.style.transition = "none";
+        ruleta.style.transform = "rotate(0deg)";
+
+        void ruleta.offsetWidth;
+
+        ruleta.style.transition =
+        "transform 5s ease-out";
+
+        const tipo =
+        document.getElementById("tipo").value;
+
+        const eleccionEl =
+        document.getElementById("eleccion");
+
+        const eleccion =
+        eleccionEl ? eleccionEl.value : "";
+
+        const res = await fetch("/girar",{
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json"
+            },
+            body:JSON.stringify({
+                tipo:tipo,
+                eleccion:eleccion
+            })
+        });
+
+        if(!res.ok){
+            throw new Error("Error en /girar");
+        }
+
+        const data = await res.json();
+
+        const ganador = data.resultado;
+
+        const index =
+        ordenRuleta.indexOf(ganador);
+
+        const angulo =
+        index * step + step/2 + OFFSET;
+
+        const rotacion =
+        360 * 8 + (270 - angulo);
+
+        ruleta.style.transform =
+        `rotate(${rotacion}deg)`;
+
+        setTimeout(()=>{
+
+            document.getElementById("caida").innerHTML =
+            `La ruleta cayó en: ${ganador}`;
+
+            let apuestaTexto = "";
+
+            let estadisticasTexto = "";
+
+            if(tipo === "numero"){
+
+                apuestaTexto =
+                `Número requerido para ganar: ${eleccion}`;
+
+                estadisticasTexto =
+                `Probabilidad de éxito: 2.7% | Derrota: 97.3%`;
+            }
+
+            else if(tipo === "docena"){
+
+                let grupo = "";
+
+                if(eleccion === "1"){
+                    grupo = "1-12";
+                }
+
+                else if(eleccion === "2"){
+                    grupo = "13-24";
+                }
+
+                else{
+                    grupo = "25-36";
+                }
+
+                apuestaTexto =
+                `Grupo requerido para ganar: ${grupo}`;
+
+                estadisticasTexto =
+                `Probabilidad de éxito: 32.4% | Derrota: 67.6%`;
+            }
+
+            else if(tipo === "rojo"){
+
+                apuestaTexto =
+                `Color requerido para ganar: Rojo`;
+
+                estadisticasTexto =
+                `Probabilidad de éxito: 48.6% | Derrota: 51.4%`;
+            }
+
+            else if(tipo === "negro"){
+
+                apuestaTexto =
+                `Color requerido para ganar: Negro`;
+
+                estadisticasTexto =
+                `Probabilidad de éxito: 48.6% | Derrota: 51.4%`;
+            }
+
+            else if(tipo === "pares"){
+
+                apuestaTexto =
+                `Grupo requerido para ganar: Pares`;
+
+                estadisticasTexto =
+                `Probabilidad de éxito: 48.6% | Derrota: 51.4%`;
+            }
+
+            else if(tipo === "impares"){
+
+                apuestaTexto =
+                `Grupo requerido para ganar: Impares`;
+
+                estadisticasTexto =
+                `Probabilidad de éxito: 48.6% | Derrota: 51.4%`;
+            }
+
+            document.getElementById("apuestaInfo").innerHTML =
+            apuestaTexto;
+
+            document.getElementById("estadisticas").innerHTML =
+            estadisticasTexto;
+
+            document.getElementById("resultado").innerHTML =
+            `Resultado: ${data.mensaje}`;
+
+            girando = false;
+
+        },5000);
+
+    }
+
+    catch(error){
+
+        console.error(error);
+
+        document.getElementById("resultado").innerHTML =
+        "Error del servidor";
+
+        girando = false;
+    }
+}
+
+document
+.getElementById("btnGirar")
+.addEventListener("click", girarRuleta);
+
+</script>
+
+</body>
+</html>
